@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de Toma de Presión Arterial — Práctica Clínica</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --bg-panel: #121c2e;
+      --bg-card: #172338;
+      --border: #263654;
+      --text: #e8effa;
+      --text-muted: #93a7c6;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --needle: #facc15;
+      --radius: 14px;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, Cantarell, sans-serif;
+      background: radial-gradient(circle at top center, #13223d 0%, var(--bg) 65%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(11, 18, 32, 0.85);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .header-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0284c7, #22c55e);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 18px;
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.35);
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pill-tabs {
+      display: inline-flex;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .pill-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .pill-tab.active {
+      background: var(--accent);
+      color: #061224;
+    }
+
+    main {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    .badge.green {
+      background: rgba(34, 197, 94, 0.15);
+      color: #4ade80;
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+
+    .badge.warn {
+      background: rgba(245, 158, 11, 0.15);
+      color: #fbbf24;
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+
+    /* Gauge Area */
+    .gauge-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .gauge-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 470px;
+      aspect-ratio: 1 / 1;
+      background: #04070d;
+      border-radius: 18px;
+      border: 2px solid #233352;
+      padding: 10px;
+      box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.8), 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .gauge-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      user-select: none;
+    }
+
+    .status-strip {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .stat-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-value {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Korotkoff live visualizer */
+    .acoustic-bar-wrap {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .pulse-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #334155;
+      transition: transform 0.08s ease, background 0.08s ease, box-shadow 0.08s ease;
+      flex-shrink: 0;
+    }
+
+    .pulse-dot.active {
+      background: #22c55e;
+      transform: scale(1.35);
+      box-shadow: 0 0 14px rgba(34, 197, 94, 0.85);
+    }
+
+    .korotkoff-info {
+      flex: 1;
+      font-size: 0.86rem;
+    }
+
+    .korotkoff-info strong {
+      display: block;
+      font-size: 0.9rem;
+    }
+
+    .korotkoff-info span {
+      color: var(--text-muted);
+      font-size: 0.8rem;
+    }
+
+    /* Controls */
+    .control-group {
+      margin-bottom: 16px;
+    }
+
+    .control-group:last-child {
+      margin-bottom: 0;
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    select, input[type="number"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    select:focus, input[type="number"]:focus {
+      border-color: var(--accent);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    button.btn {
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button.btn:hover:not(:disabled) {
+      background: #1e2e49;
+      border-color: #3b537e;
+    }
+
+    button.btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    button.btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    button.btn.primary {
+      background: linear-gradient(135deg, #0ea5e9, #0284c7);
+      border-color: #38bdf8;
+      color: #fff;
+    }
+
+    button.btn.primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+    }
+
+    button.btn.success {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      border-color: #4ade80;
+      color: #041b0c;
+    }
+
+    button.btn.warn {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+    }
+
+    button.btn.danger {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+
+    .range-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+    }
+
+    .toggle-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .inputs-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .feedback-box {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      font-size: 0.9rem;
+      display: none;
+    }
+
+    .feedback-box.show {
+      display: block;
+    }
+
+    .feedback-box.ok {
+      border-color: rgba(34, 197, 94, 0.55);
+      background: rgba(34, 197, 94, 0.12);
+    }
+
+    .feedback-box.almost {
+      border-color: rgba(245, 158, 11, 0.55);
+      background: rgba(245, 158, 11, 0.12);
+    }
+
+    .feedback-box.bad {
+      border-color: rgba(239, 68, 68, 0.55);
+      background: rgba(239, 68, 68, 0.12);
+    }
+
+    .history-list {
+      max-height: 170px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+    }
+
+    /* Educational Guide Section */
+    .guide-section {
+      max-width: 1240px;
+      margin: 0 auto 32px;
+      padding: 0 20px;
+    }
+
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-top: 14px;
+    }
+
+    @media (max-width: 900px) {
+      .guide-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .guide-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .guide-card h3 {
+      font-size: 0.95rem;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .guide-card ul, .guide-card ol {
+      padding-left: 18px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .guide-card li {
+      margin-bottom: 5px;
+    }
+
+    .guide-card li strong {
+      color: var(--text);
+    }
+
+    .bp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      margin-top: 6px;
+    }
+
+    .bp-table th, .bp-table td {
+      text-align: left;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .bp-table th {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    footer {
+      text-align: center;
+      padding: 16px 20px 28px;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">PA</div>
+        <div>
+          <h1>Simulador de Presión Arterial</h1>
+          <p>Entrenamiento de auscultación clínica (Ruidos de Korotkoff y lectura en manómetro)</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="pill-tabs" role="tablist" aria-label="Modo de simulación">
+          <button class="pill-tab active" id="tabAuto" type="button">Modo Ejercicio (Video)</button>
+          <button class="pill-tab" id="tabManual" type="button">Modo Práctica Manual</button>
+        </div>
+        <button class="btn" id="btnTestAudio" type="button" title="Comprobar sonido del estetoscopio">
+          🔊 Probar Audio
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- COLUMNA IZQUIERDA: MANÓMETRO Y AUDIO EN VIVO -->
+    <section class="card gauge-stage">
+      <div class="card-title" style="width: 100%; margin-bottom: 4px;">
+        <span>Esfigmomanómetro Aneroide (mmHg)</span>
+        <span class="badge" id="simStateBadge">Listo para iniciar</span>
+      </div>
+
+      <div class="gauge-wrap">
+        <svg id="gaugeSvg" class="gauge-svg" viewBox="0 0 500 500" aria-label="Manómetro analógico de presión arterial">
+          <!-- Fondo del dial -->
+          <circle cx="250" cy="250" r="236" fill="#06080d" stroke="#1f2c44" stroke-width="4" />
+          <circle cx="250" cy="250" r="224" fill="#020305" stroke="#162033" stroke-width="1.5" />
+
+          <!-- Arco de presión de pulso (visible solo cuando se muestran pistas o resultado) -->
+          <path id="pulseRangeArc" d="" fill="none" stroke="rgba(34, 197, 94, 0.25)" stroke-width="22" stroke-linecap="butt" visibility="hidden" />
+
+          <!-- Grupo de marcas y números generados por JS -->
+          <g id="dialTicks"></g>
+
+          <text x="250" y="388" text-anchor="middle" fill="#cbd5e1" font-size="18" font-weight="600" letter-spacing="0.5">mm Hg</text>
+
+          <!-- Marcadores estilo video (etiquetas verdes con línea indicadora) -->
+          <g id="calloutSbp" visibility="hidden">
+            <line id="calloutSbpLine" x1="0" y1="0" x2="0" y2="0" stroke="#22c55e" stroke-width="3" />
+            <rect id="calloutSbpRect" x="18" y="42" width="76" height="36" rx="5" fill="#4cbb17" stroke="#ffffff" stroke-width="1.5" />
+            <text id="calloutSbpText" x="56" y="67" text-anchor="middle" fill="#ffffff" font-size="22" font-weight="800">114</text>
+          </g>
+
+          <g id="calloutDbp" visibility="hidden">
+            <line id="calloutDbpLine" x1="0" y1="0" x2="0" y2="0" stroke="#22c55e" stroke-width="3" />
+            <rect id="calloutDbpRect" x="18" y="255" width="76" height="36" rx="5" fill="#4cbb17" stroke="#ffffff" stroke-width="1.5" />
+            <text id="calloutDbpText" x="56" y="280" text-anchor="middle" fill="#ffffff" font-size="22" font-weight="800">76</text>
+          </g>
+
+          <!-- Aguja amarilla de alta visibilidad -->
+          <g id="needleGroup" transform="rotate(-160 250 250)">
+            <polygon points="247,268 253,268 251.5,58 248.5,58" fill="#facc15" />
+            <circle cx="250" cy="250" r="10" fill="#eab308" stroke="#0f172a" stroke-width="2" />
+          </g>
+        </svg>
+      </div>
+
+      <div class="status-strip">
+        <div class="stat-box">
+          <div class="stat-label">Presión Brazalete</div>
+          <div class="stat-value" id="readoutPressure">0 mmHg</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Velocidad Desinflado</div>
+          <div class="stat-value" id="readoutRate">0.0 mmHg/s</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Frecuencia Cardíaca</div>
+          <div class="stat-value" id="readoutHr">72 lpm</div>
+        </div>
+      </div>
+
+      <div class="acoustic-bar-wrap" id="acousticBar">
+        <div class="pulse-dot" id="pulseDot"></div>
+        <div class="korotkoff-info">
+          <strong id="korotkoffTitle">Estetoscopio en silencio</strong>
+          <span id="korotkoffDesc">Inicie el ejercicio e insufle el brazalete para comenzar la auscultación.</span>
+        </div>
+        <span class="badge" id="modePrivacyBadge">Modo Evaluación</span>
+      </div>
+    </section>
+
+    <!-- COLUMNA DERECHA: CONTROLES, CASOS Y EVALUACIÓN -->
+    <section style="display: flex; flex-direction: column; gap: 20px;">
+      <!-- Panel de Caso Clínico y Controles -->
+      <div class="card">
+        <div class="card-title">
+          <span>Control de Simulación</span>
+          <span class="badge green" id="caseLabelBadge">Ejercicio 1</span>
+        </div>
+
+        <div class="control-group">
+          <label class="field-label" for="caseSelect">Seleccionar Caso Clínico / Ejercicio</label>
+          <select id="caseSelect">
+            <option value="ex1">Ejercicio 1 (Referencia Video) — 114 / 76 mmHg</option>
+            <option value="normal">Caso 2: Normotensión Óptima — 118 / 78 mmHg</option>
+            <option value="elevated">Caso 3: Presión Arterial Elevada — 126 / 78 mmHg</option>
+            <option value="hta1">Caso 4: Hipertensión Estadio 1 — 136 / 86 mmHg</option>
+            <option value="hta2">Caso 5: Hipertensión Estadio 2 — 158 / 96 mmHg</option>
+            <option value="hypo">Caso 6: Hipotensión Arterial — 88 / 58 mmHg</option>
+            <option value="random">Caso Aleatorio (Examen)</option>
+          </select>
+        </div>
+
+        <!-- Controles Modo Automático (Estilo Video) -->
+        <div id="autoControls" class="control-group">
+          <div class="btn-row">
+            <button class="btn primary" id="btnAutoStart" type="button" style="flex: 1;">
+              ▶ Iniciar Ejercicio
+            </button>
+            <button class="btn" id="btnAutoPause" type="button" disabled>
+              ⏸ Pausar
+            </button>
+            <button class="btn danger" id="btnReset" type="button">
+              ↺ Reiniciar
+            </button>
+          </div>
+          <div style="margin-top: 12px;">
+            <label class="field-label" for="autoSpeed">Velocidad de desinflado automático: <span id="autoSpeedVal">2.5 mmHg/s</span></label>
+            <div class="range-row">
+              <span style="font-size: 0.78rem; color: var(--text-muted);">Lento (1.5)</span>
+              <input type="range" id="autoSpeed" min="1.5" max="4.5" step="0.5" value="2.5" />
+              <span style="font-size: 0.78rem; color: var(--text-muted);">Rápido (4.5)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Controles Modo Manual -->
+        <div id="manualControls" class="control-group" style="display: none;">
+          <div class="btn-row" style="margin-bottom: 12px;">
+            <button class="btn primary" id="btnPump" type="button" style="flex: 1;">
+              💨 Insuflar Pera (+20 mmHg)
+            </button>
+            <button class="btn danger" id="btnQuickRelease" type="button">
+              ⏬ Válvula Total
+            </button>
+          </div>
+          <label class="field-label" for="valveSlider">Apertura de Válvula de Desinflado: <span id="valveVal">Cerrada (0.0 mmHg/s)</span></label>
+          <div class="range-row">
+            <span style="font-size: 0.78rem; color: var(--text-muted);">Cerrada</span>
+            <input type="range" id="valveSlider" min="0" max="8" step="0.5" value="0" />
+            <span style="font-size: 0.78rem; color: var(--text-muted);">Abierta</span>
+          </div>
+        </div>
+
+        <!-- Audio y Ayuda Visual -->
+        <div class="control-group" style="display: flex; flex-direction: column; gap: 10px; margin-top: 14px;">
+          <div>
+            <label class="field-label" for="volumeSlider">Volumen del Estetoscopio: <span id="volumeVal">80%</span></label>
+            <div class="range-row">
+              <span>🔈</span>
+              <input type="range" id="volumeSlider" min="0" max="100" step="5" value="80" />
+              <span>🔊</span>
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label" for="needleOscSlider">Oscilación de la aguja (pulso visual): <span id="needleOscVal">100% (Normal)</span></label>
+            <div class="range-row">
+              <span style="font-size: 0.78rem; color: var(--text-muted);">0% (Auditivo)</span>
+              <input type="range" id="needleOscSlider" min="0" max="100" step="10" value="100" />
+              <span style="font-size: 0.78rem; color: var(--text-muted);">100% (Normal)</span>
+            </div>
+          </div>
+
+          <label class="toggle-row">
+            <span>Mostrar guía visual de Fases de Korotkoff (Modo Estudio)</span>
+            <input type="checkbox" id="toggleStudyMode" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Panel de Registro y Evaluación del Estudiante -->
+      <div class="card">
+        <div class="card-title">
+          <span>Registro de Lectura del Estudiante</span>
+          <span class="badge warn" id="scoreBadge">Aciertos: 0 / 0</span>
+        </div>
+
+        <form id="evalForm" autocomplete="off">
+          <div class="inputs-grid control-group">
+            <div>
+              <label class="field-label" for="inputSbp">Sistólica (PAS - mmHg)</label>
+              <input type="number" id="inputSbp" min="40" max="280" step="2" placeholder="Ej. 114" required />
+            </div>
+            <div>
+              <label class="field-label" for="inputDbp">Diastólica (PAD - mmHg)</label>
+              <input type="number" id="inputDbp" min="30" max="200" step="2" placeholder="Ej. 76" required />
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="field-label" for="inputCategory">Interpretación Clínica (Opcional)</label>
+            <select id="inputCategory">
+              <option value="">-- Seleccionar categoría --</option>
+              <option value="Hipotensión">Hipotensión (&lt; 90 / 60)</option>
+              <option value="Normal">Normal (&lt; 120 y &lt; 80)</option>
+              <option value="Elevada">Elevada (120-129 y &lt; 80)</option>
+              <option value="HTA Estadio 1">Hipertensión Estadio 1 (130-139 o 80-89)</option>
+              <option value="HTA Estadio 2">Hipertensión Estadio 2 (≥ 140 o ≥ 90)</option>
+            </select>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn success" type="submit" style="flex: 1;">
+              ✓ Verificar Respuesta
+            </button>
+            <button class="btn warn" id="btnReveal" type="button">
+              👁 Mostrar Solución
+            </button>
+          </div>
+        </form>
+
+        <div class="feedback-box" id="feedbackBox"></div>
+
+        <div id="historySection" style="margin-top: 14px; display: none;">
+          <label class="field-label" style="margin-bottom: 4px;">Historial de Práctica</label>
+          <div class="history-list" id="historyList"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- GUÍA EDUCATIVA INTEGRADA -->
+  <section class="guide-section">
+    <div class="card">
+      <div class="card-title" style="margin-bottom: 6px;">
+        <span>Guía Rápida de Aprendizaje — Técnica Auscultatoria</span>
+        <span class="badge">Material Didáctico</span>
+      </div>
+      <div class="guide-grid">
+        <div class="guide-card">
+          <h3>1. Los 5 Ruidos de Korotkoff</h3>
+          <ul>
+            <li><strong>Fase I (Sistólica):</strong> Primer ruido claro, seco y rítmico ("toc") al abrirse parcialmente la arteria.</li>
+            <li><strong>Fase II:</strong> Ruidos más suaves con un ligero murmullo o soplo.</li>
+            <li><strong>Fase III:</strong> Ruidos nuevamente intensos, nítidos y golpeantes.</li>
+            <li><strong>Fase IV:</strong> Amortiguamiento súbito del sonido (tono apagado).</li>
+            <li><strong>Fase V (Diastólica):</strong> Desaparición total de los ruidos (silencio).</li>
+          </ul>
+        </div>
+        <div class="guide-card">
+          <h3>2. Pasos de la Técnica Correcta</h3>
+          <ol>
+            <li>Paciente en reposo 5 min, espalda apoyada, brazo a la altura del corazón.</li>
+            <li>Colocar brazalete 2-3 cm por encima del pliegue del codo.</li>
+            <li>Insuflar 20–30 mmHg por encima de la presión sistólica esperada.</li>
+            <li>Desinflar lentamente a <strong>2–3 mmHg por segundo</strong>.</li>
+            <li>Registrar el inicio del primer sonido (PAS) y su desaparición (PAD).</li>
+          </ol>
+        </div>
+        <div class="guide-card">
+          <h3>3. Clasificación (AHA / ACC)</h3>
+          <table class="bp-table">
+            <thead>
+              <tr><th>Categoría</th><th>Sistólica</th><th>Diastólica</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Hipotensión</td><td>&lt; 90</td><td>y/o &lt; 60</td></tr>
+              <tr><td>Normal</td><td>&lt; 120</td><td>y &lt; 80</td></tr>
+              <tr><td>Elevada</td><td>120–129</td><td>y &lt; 80</td></tr>
+              <tr><td>HTA Estadio 1</td><td>130–139</td><td>o 80–89</td></tr>
+              <tr><td>HTA Estadio 2</td><td>≥ 140</td><td>o ≥ 90</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Simulador educativo interactivo de Presión Arterial (100% HTML/JS autónomo, sin dependencias externas).
+  </footer>
+
+  <script>
+    (() => {
+      // =========================================================
+      // 1. CONFIGURACIÓN DE CASOS CLÍNICOS
+      // =========================================================
+      const CASES = {
+        ex1:      { name: "Ejercicio 1 (Video)", sbp: 114, dbp: 76, hr: 72, inflateTo: 160, category: "Normal" },
+        normal:   { name: "Caso 2: Normotensión", sbp: 118, dbp: 78, hr: 70, inflateTo: 160, category: "Normal" },
+        elevated: { name: "Caso 3: Elevada", sbp: 126, dbp: 78, hr: 76, inflateTo: 170, category: "Elevada" },
+        hta1:     { name: "Caso 4: HTA Estadio 1", sbp: 136, dbp: 86, hr: 80, inflateTo: 180, category: "HTA Estadio 1" },
+        hta2:     { name: "Caso 5: HTA Estadio 2", sbp: 158, dbp: 96, hr: 84, inflateTo: 200, category: "HTA Estadio 2" },
+        hypo:     { name: "Caso 6: Hipotensión", sbp: 88,  dbp: 58, hr: 92, inflateTo: 140, category: "Hipotensión" }
+      };
+
+      function classifyBP(sbp, dbp) {
+        if (sbp < 90 || dbp < 60) return "Hipotensión";
+        if (sbp >= 140 || dbp >= 90) return "HTA Estadio 2";
+        if ((sbp >= 130 && sbp <= 139) || (dbp >= 80 && dbp <= 89)) return "HTA Estadio 1";
+        if (sbp >= 120 && sbp <= 129 && dbp < 80) return "Elevada";
+        return "Normal";
+      }
+
+      function generateRandomCase() {
+        const sbp = 2 * Math.floor(Math.random() * 43 + 45); // 90..174 par
+        const pp = 2 * Math.floor(Math.random() * 16 + 15);  // pulso 30..60 par
+        const dbp = Math.max(54, sbp - pp);
+        const hr = Math.floor(Math.random() * 26) + 64;
+        return {
+          name: "Caso Aleatorio",
+          sbp,
+          dbp,
+          hr,
+          inflateTo: Math.min(240, Math.ceil((sbp + 36) / 10) * 10),
+          category: classifyBP(sbp, dbp)
+        };
+      }
+
+      // =========================================================
+      // 2. DIBUJO DEL DIAL ANALÓGICO (0 - 300 mmHg, 160 arriba = 0°)
+      // =========================================================
+      const dialTicks = document.getElementById("dialTicks");
+      const needleGroup = document.getElementById("needleGroup");
+      const pulseRangeArc = document.getElementById("pulseRangeArc");
+      const calloutSbp = document.getElementById("calloutSbp");
+      const calloutDbp = document.getElementById("calloutDbp");
+
+      const CX = 250, CY = 250;
+
+      function mmHgToDeg(val) {
+        // 160 mmHg está en 0° (las 12 en punto). Cada mmHg equivale a 1°.
+        return val - 160;
+      }
+
+      function polarToXY(degFromTop, radius) {
+        const rad = (degFromTop - 90) * (Math.PI / 180);
+        return {
+          x: CX + radius * Math.cos(rad),
+          y: CY + radius * Math.sin(rad)
+        };
+      }
+
+      function buildDial() {
+        const svgNS = "http://www.w3.org/2000/svg";
+        for (let v = 0; v <= 300; v += 2) {
+          const deg = mmHgToDeg(v);
+          const isMajor20 = (v >= 20 && v % 20 === 0);
+          const isMed10 = (v % 10 === 0 && !isMajor20);
+          const outerR = 205;
+          const innerR = isMajor20 ? 182 : (isMed10 ? 187 : 193);
+          const p1 = polarToXY(deg, innerR);
+          const p2 = polarToXY(deg, outerR);
+
+          const line = document.createElementNS(svgNS, "line");
+          line.setAttribute("x1", p1.x.toFixed(2));
+          line.setAttribute("y1", p1.y.toFixed(2));
+          line.setAttribute("x2", p2.x.toFixed(2));
+          line.setAttribute("y2", p2.y.toFixed(2));
+          line.setAttribute("stroke", "#f8fafc");
+          line.setAttribute("stroke-width", isMajor20 ? "2.6" : (isMed10 ? "1.8" : "1.1"));
+          dialTicks.appendChild(line);
+
+          if (isMajor20) {
+            const labelPos = polarToXY(deg, 156);
+            const text = document.createElementNS(svgNS, "text");
+            text.setAttribute("x", labelPos.x.toFixed(2));
+            text.setAttribute("y", (labelPos.y + 6).toFixed(2));
+            text.setAttribute("text-anchor", "middle");
+            text.setAttribute("fill", "#ffffff");
+            text.setAttribute("font-size", "19");
+            text.setAttribute("font-weight", "700");
+            text.textContent = v;
+            dialTicks.appendChild(text);
+          }
+        }
+      }
+      buildDial();
+
+      function describeArc(r, startVal, endVal) {
+        const start = polarToXY(mmHgToDeg(startVal), r);
+        const end = polarToXY(mmHgToDeg(endVal), r);
+        const largeArc = Math.abs(endVal - startVal) > 180 ? 1 : 0;
+        return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
+      }
+
+      function updateCallouts(sbp, dbp, visible) {
+        if (!visible) {
+          calloutSbp.setAttribute("visibility", "hidden");
+          calloutDbp.setAttribute("visibility", "hidden");
+          pulseRangeArc.setAttribute("visibility", "hidden");
+          return;
+        }
+
+        pulseRangeArc.setAttribute("d", describeArc(194, dbp, sbp));
+        pulseRangeArc.setAttribute("visibility", "visible");
+
+        const setMarker = (group, lineId, rectId, textId, val, sideOffsetY) => {
+          const deg = mmHgToDeg(val);
+          const tip = polarToXY(deg, 198);
+          const boxAnchor = polarToXY(deg, 242);
+
+          // Posicionar caja sin salirse del viewBox 0..500
+          let boxX = Math.max(8, Math.min(416, boxAnchor.x - 38));
+          let boxY = Math.max(8, Math.min(454, boxAnchor.y - 18 + sideOffsetY));
+
+          const rect = document.getElementById(rectId);
+          const text = document.getElementById(textId);
+          const line = document.getElementById(lineId);
+
+          rect.setAttribute("x", boxX.toFixed(1));
+          rect.setAttribute("y", boxY.toFixed(1));
+          text.setAttribute("x", (boxX + 38).toFixed(1));
+          text.setAttribute("y", (boxY + 25).toFixed(1));
+          text.textContent = val;
+
+          line.setAttribute("x1", (boxX + 38).toFixed(1));
+          line.setAttribute("y1", (boxY + 18).toFixed(1));
+          line.setAttribute("x2", tip.x.toFixed(1));
+          line.setAttribute("y2", tip.y.toFixed(1));
+
+          group.setAttribute("visibility", "visible");
+        };
+
+        setMarker(calloutSbp, "calloutSbpLine", "calloutSbpRect", "calloutSbpText", sbp, -14);
+        setMarker(calloutDbp, "calloutDbpLine", "calloutDbpRect", "calloutDbpText", dbp, 14);
+      }
+
+      // =========================================================
+      // 3. MOTOR DE AUDIO CLÍNICO (WEB AUDIO API — 100% OFFLINE)
+      // =========================================================
+      let audioCtx = null;
+      let masterGain = null;
+      let volumeLevel = 0.8;
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContext();
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = volumeLevel;
+          masterGain.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+      }
+
+      function playKorotkoffSound(phase) {
+        if (!audioCtx || volumeLevel <= 0.01) return;
+        const now = audioCtx.currentTime;
+
+        // Oscilador principal de golpe arterial (thump / tap)
+        const osc = audioCtx.createOscillator();
+        const oscGain = audioCtx.createGain();
+        const filter = audioCtx.createBiquadFilter();
+
+        filter.type = "lowpass";
+
+        let peakGain = 0.55;
+        let startFreq = 140;
+        let endFreq = 48;
+        let dur = 0.085;
+        let cutoff = 420;
+
+        if (phase === 1) {
+          // Fase I: Primer golpe seco y claro
+          peakGain = 0.65; startFreq = 165; endFreq = 52; dur = 0.075; cutoff = 520;
+        } else if (phase === 2) {
+          // Fase II: Ligeramente más suave, con componente de soplo
+          peakGain = 0.48; startFreq = 135; endFreq = 48; dur = 0.095; cutoff = 380;
+        } else if (phase === 3) {
+          // Fase III: Golpe intenso y nítido
+          peakGain = 0.78; startFreq = 175; endFreq = 54; dur = 0.08; cutoff = 620;
+        } else if (phase === 4) {
+          // Fase IV: Amortiguado, tono apagado
+          peakGain = 0.26; startFreq = 105; endFreq = 40; dur = 0.09; cutoff = 210;
+        }
+
+        filter.frequency.setValueAtTime(cutoff, now);
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(startFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
+
+        oscGain.gain.setValueAtTime(0.001, now);
+        oscGain.gain.linearRampToValueAtTime(peakGain, now + 0.008);
+        oscGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+        osc.connect(filter);
+        filter.connect(oscGain);
+        oscGain.connect(masterGain);
+
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+
+        // En Fase II añadimos un breve ruido de turbulencia (soplo)
+        if (phase === 2) {
+          const bufLen = Math.floor(audioCtx.sampleRate * 0.09);
+          const buffer = audioCtx.createBuffer(1, bufLen, audioCtx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufLen; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen * 0.4));
+          }
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = buffer;
+          const bp = audioCtx.createBiquadFilter();
+          bp.type = "bandpass";
+          bp.frequency.value = 340;
+          bp.Q.value = 1.8;
+          const nGain = audioCtx.createGain();
+          nGain.gain.value = 0.22;
+
+          noise.connect(bp);
+          bp.connect(nGain);
+          nGain.connect(masterGain);
+          noise.start(now);
+        }
+      }
+
+      function playAirPuff() {
+        if (!audioCtx || volumeLevel <= 0.01) return;
+        const now = audioCtx.currentTime;
+        const bufLen = Math.floor(audioCtx.sampleRate * 0.07);
+        const buffer = audioCtx.createBuffer(1, bufLen, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufLen; i++) {
+          data[i] = (Math.random() * 2 - 1) * (1 - i / bufLen);
+        }
+        const src = audioCtx.createBufferSource();
+        src.buffer = buffer;
+        const lp = audioCtx.createBiquadFilter();
+        lp.type = "lowpass";
+        lp.frequency.value = 900;
+        const g = audioCtx.createGain();
+        g.gain.value = 0.14;
+        src.connect(lp);
+        lp.connect(g);
+        g.connect(masterGain);
+        src.start(now);
+      }
+
+      // =========================================================
+      // 4. ESTADO Y BUCLE DE SIMULACIÓN
+      // =========================================================
+      const state = {
+        mode: "auto", // "auto" | "manual"
+        currentCase: { ...CASES.ex1 },
+        pressure: 0,
+        rate: 0,
+        autoPhase: "idle", // "idle" | "inflating" | "hold" | "deflating" | "paused" | "done"
+        autoSpeed: 2.5,
+        valveRate: 0,
+        studyMode: false,
+        needleOscillation: 1.0,
+        solutionRevealed: false,
+        lastFrameTime: null,
+        beatAccumulator: 0,
+        needleBounce: 0,
+        attempts: 0,
+        correct: 0
+      };
+
+      // Referencias DOM
+      const tabAuto = document.getElementById("tabAuto");
+      const tabManual = document.getElementById("tabManual");
+      const autoControls = document.getElementById("autoControls");
+      const manualControls = document.getElementById("manualControls");
+      const caseSelect = document.getElementById("caseSelect");
+      const caseLabelBadge = document.getElementById("caseLabelBadge");
+      const simStateBadge = document.getElementById("simStateBadge");
+      const readoutPressure = document.getElementById("readoutPressure");
+      const readoutRate = document.getElementById("readoutRate");
+      const readoutHr = document.getElementById("readoutHr");
+      const pulseDot = document.getElementById("pulseDot");
+      const korotkoffTitle = document.getElementById("korotkoffTitle");
+      const korotkoffDesc = document.getElementById("korotkoffDesc");
+      const modePrivacyBadge = document.getElementById("modePrivacyBadge");
+
+      const btnAutoStart = document.getElementById("btnAutoStart");
+      const btnAutoPause = document.getElementById("btnAutoPause");
+      const btnReset = document.getElementById("btnReset");
+      const autoSpeed = document.getElementById("autoSpeed");
+      const autoSpeedVal = document.getElementById("autoSpeedVal");
+
+      const btnPump = document.getElementById("btnPump");
+      const btnQuickRelease = document.getElementById("btnQuickRelease");
+      const valveSlider = document.getElementById("valveSlider");
+      const valveVal = document.getElementById("valveVal");
+
+      const volumeSlider = document.getElementById("volumeSlider");
+      const volumeVal = document.getElementById("volumeVal");
+      const needleOscSlider = document.getElementById("needleOscSlider");
+      const needleOscVal = document.getElementById("needleOscVal");
+      const toggleStudyMode = document.getElementById("toggleStudyMode");
+      const btnTestAudio = document.getElementById("btnTestAudio");
+
+      const evalForm = document.getElementById("evalForm");
+      const inputSbp = document.getElementById("inputSbp");
+      const inputDbp = document.getElementById("inputDbp");
+      const inputCategory = document.getElementById("inputCategory");
+      const btnReveal = document.getElementById("btnReveal");
+      const feedbackBox = document.getElementById("feedbackBox");
+      const scoreBadge = document.getElementById("scoreBadge");
+      const historySection = document.getElementById("historySection");
+      const historyList = document.getElementById("historyList");
+
+      function getKorotkoffPhase(p, sbp, dbp) {
+        if (p > sbp || p <= dbp) return 0;
+        const span = sbp - dbp;
+        const pos = sbp - p; // 0 en SBP, span en DBP
+        if (pos <= Math.max(4, span * 0.16)) return 1;
+        if (pos <= span * 0.48) return 2;
+        if (pos <= span - Math.max(6, span * 0.18)) return 3;
+        return 4;
+      }
+
+      const PHASE_TEXT = {
+        0: { title: "Estetoscopio en silencio", desc: "No se perciben ruidos arteriales en esta presión." },
+        1: { title: "Fase I de Korotkoff (Inicio = Sistólica)", desc: "Primeros golpes claros y rítmicos ('toc')." },
+        2: { title: "Fase II de Korotkoff", desc: "Ruidos más suaves acompañados de ligero soplo." },
+        3: { title: "Fase III de Korotkoff", desc: "Ruidos nuevamente fuertes, secos e intensos." },
+        4: { title: "Fase IV de Korotkoff", desc: "Tono amortiguado y débil, próximo a desaparecer." }
+      };
+
+      function updateUIReadouts(phase) {
+        const displayP = Math.max(0, Math.min(300, state.pressure + state.needleBounce));
+        const deg = mmHgToDeg(displayP);
+        needleGroup.setAttribute("transform", `rotate(${deg.toFixed(2)} 250 250)`);
+
+        readoutPressure.textContent = `${Math.round(state.pressure)} mmHg`;
+        readoutRate.textContent = `${state.rate.toFixed(1)} mmHg/s`;
+        readoutHr.textContent = `${state.currentCase.hr} lpm`;
+
+        if (state.studyMode) {
+          modePrivacyBadge.textContent = "Modo Estudio";
+          modePrivacyBadge.className = "badge green";
+          korotkoffTitle.textContent = PHASE_TEXT[phase].title;
+          korotkoffDesc.textContent = PHASE_TEXT[phase].desc;
+        } else {
+          modePrivacyBadge.textContent = "Modo Evaluación";
+          modePrivacyBadge.className = "badge";
+          if (state.pressure > 10) {
+            korotkoffTitle.textContent = "Auscultación activa...";
+            korotkoffDesc.textContent = "Escuche atentamente el inicio y el fin de los latidos observando la aguja.";
+          } else {
+            korotkoffTitle.textContent = "Estetoscopio en silencio";
+            korotkoffDesc.textContent = "Inicie el ejercicio o insufle el brazalete para comenzar.";
+          }
+        }
+      }
+
+      function triggerPulseVisual(phase) {
+        if (phase === 0) return;
+        const baseBounce = phase === 3 ? 1.8 : 1.2;
+        state.needleBounce = baseBounce * state.needleOscillation;
+        if (state.studyMode) {
+          pulseDot.classList.add("active");
+          setTimeout(() => pulseDot.classList.remove("active"), 140);
+        }
+      }
+
+      function tick(timestamp) {
+        if (!state.lastFrameTime) state.lastFrameTime = timestamp;
+        const dt = Math.min(0.1, (timestamp - state.lastFrameTime) / 1000);
+        state.lastFrameTime = timestamp;
+
+        // Decaimiento suave del rebote oscilométrico de la aguja
+        state.needleBounce *= Math.pow(0.01, dt);
+
+        if (state.mode === "auto") {
+          if (state.autoPhase === "inflating") {
+            state.rate = 55;
+            state.pressure += state.rate * dt;
+            if (state.pressure >= state.currentCase.inflateTo) {
+              state.pressure = state.currentCase.inflateTo;
+              state.rate = 0;
+              state.autoPhase = "hold";
+              simStateBadge.textContent = "Iniciando desinflado...";
+              setTimeout(() => {
+                if (state.autoPhase === "hold") {
+                  state.autoPhase = "deflating";
+                  simStateBadge.textContent = "Desinflando y auscultando";
+                }
+              }, 700);
+            }
+          } else if (state.autoPhase === "deflating") {
+            state.rate = -state.autoSpeed;
+            state.pressure += state.rate * dt;
+            if (state.pressure <= 20) {
+              state.pressure = 0;
+              state.rate = 0;
+              state.autoPhase = "done";
+              simStateBadge.textContent = "Lectura finalizada";
+              btnAutoStart.disabled = false;
+              btnAutoPause.disabled = true;
+            }
+          } else {
+            state.rate = 0;
+          }
+        } else {
+          // Modo manual
+          if (state.valveRate > 0 && state.pressure > 0) {
+            state.rate = -state.valveRate;
+            state.pressure = Math.max(0, state.pressure + state.rate * dt);
+            if (state.pressure === 0) {
+              simStateBadge.textContent = "Brazalete desinflado";
+            }
+          } else {
+            state.rate = 0;
+          }
+        }
+
+        const phase = getKorotkoffPhase(state.pressure, state.currentCase.sbp, state.currentCase.dbp);
+
+        // Disparo rítmico de latidos según Frecuencia Cardíaca
+        const isDeflatingOrActive =
+          (state.mode === "auto" && state.autoPhase === "deflating") ||
+          (state.mode === "manual" && state.pressure > 20);
+
+        if (isDeflatingOrActive && phase > 0) {
+          const beatInterval = 60 / state.currentCase.hr;
+          state.beatAccumulator += dt;
+          if (state.beatAccumulator >= beatInterval) {
+            state.beatAccumulator -= beatInterval;
+            playKorotkoffSound(phase);
+            triggerPulseVisual(phase);
+          }
+        } else {
+          state.beatAccumulator = 0.4; // Para que el primer latido suene pronto al entrar en rango
+        }
+
+        updateUIReadouts(phase);
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+
+      // =========================================================
+      // 5. EVENTOS DE INTERFAZ
+      // =========================================================
+      function loadCase(key) {
+        if (key === "random") {
+          state.currentCase = generateRandomCase();
+          caseLabelBadge.textContent = "Caso Aleatorio";
+        } else {
+          state.currentCase = { ...CASES[key] };
+          caseLabelBadge.textContent = key === "ex1" ? "Ejercicio 1" : CASES[key].name.split(":")[0];
+        }
+        resetSimulation();
+      }
+
+      function resetSimulation() {
+        state.pressure = 0;
+        state.rate = 0;
+        state.autoPhase = "idle";
+        state.solutionRevealed = false;
+        state.needleBounce = 0;
+        valveSlider.value = 0;
+        state.valveRate = 0;
+        valveVal.textContent = "Cerrada (0.0 mmHg/s)";
+
+        btnAutoStart.disabled = false;
+        btnAutoPause.disabled = true;
+        btnAutoPause.textContent = "⏸ Pausar";
+        simStateBadge.textContent = "Listo para iniciar";
+
+        feedbackBox.className = "feedback-box";
+        feedbackBox.innerHTML = "";
+        updateCallouts(state.currentCase.sbp, state.currentCase.dbp, state.studyMode);
+      }
+
+      tabAuto.addEventListener("click", () => {
+        state.mode = "auto";
+        tabAuto.classList.add("active");
+        tabManual.classList.remove("active");
+        autoControls.style.display = "block";
+        manualControls.style.display = "none";
+        resetSimulation();
+      });
+
+      tabManual.addEventListener("click", () => {
+        state.mode = "manual";
+        tabManual.classList.add("active");
+        tabAuto.classList.remove("active");
+        autoControls.style.display = "none";
+        manualControls.style.display = "block";
+        resetSimulation();
+      });
+
+      caseSelect.addEventListener("change", (e) => loadCase(e.target.value));
+
+      btnAutoStart.addEventListener("click", () => {
+        ensureAudio();
+        if (state.autoPhase === "paused") {
+          state.autoPhase = "deflating";
+          simStateBadge.textContent = "Desinflando y auscultando";
+        } else {
+          state.pressure = 0;
+          state.autoPhase = "inflating";
+          simStateBadge.textContent = "Insuflando brazalete...";
+          playAirPuff();
+        }
+        btnAutoStart.disabled = true;
+        btnAutoPause.disabled = false;
+      });
+
+      btnAutoPause.addEventListener("click", () => {
+        if (state.autoPhase === "deflating") {
+          state.autoPhase = "paused";
+          simStateBadge.textContent = "En pausa";
+          btnAutoStart.disabled = false;
+          btnAutoStart.textContent = "▶ Reanudar";
+          btnAutoPause.disabled = true;
+        }
+      });
+
+      btnReset.addEventListener("click", () => {
+        btnAutoStart.textContent = "▶ Iniciar Ejercicio";
+        resetSimulation();
+      });
+
+      autoSpeed.addEventListener("input", (e) => {
+        state.autoSpeed = parseFloat(e.target.value);
+        autoSpeedVal.textContent = `${state.autoSpeed.toFixed(1)} mmHg/s`;
+      });
+
+      btnPump.addEventListener("click", () => {
+        ensureAudio();
+        playAirPuff();
+        state.pressure = Math.min(280, state.pressure + 20);
+        simStateBadge.textContent = state.valveRate > 0 ? "Desinflando" : "Brazalete insuflado";
+      });
+
+      btnQuickRelease.addEventListener("click", () => {
+        valveSlider.value = 8;
+        state.valveRate = 25;
+        valveVal.textContent = "Liberación rápida";
+        simStateBadge.textContent = "Liberando aire...";
+      });
+
+      valveSlider.addEventListener("input", (e) => {
+        const v = parseFloat(e.target.value);
+        state.valveRate = v;
+        valveVal.textContent = v === 0 ? "Cerrada (0.0 mmHg/s)" : `${v.toFixed(1)} mmHg/s`;
+        if (v > 0 && state.pressure > 0) {
+          simStateBadge.textContent = v <= 3.5 ? "Desinflado óptimo" : "Desinflado rápido";
+        }
+      });
+
+      volumeSlider.addEventListener("input", (e) => {
+        volumeLevel = parseInt(e.target.value, 10) / 100;
+        volumeVal.textContent = `${e.target.value}%`;
+        if (masterGain) masterGain.gain.value = volumeLevel;
+      });
+
+      needleOscSlider.addEventListener("input", (e) => {
+        const pct = parseInt(e.target.value, 10);
+        state.needleOscillation = pct / 100;
+        let desc = "Normal";
+        if (pct === 0) desc = "Desactivada (Solo auditivo)";
+        else if (pct <= 30) desc = "Muy sutil (Alta dificultad)";
+        else if (pct <= 70) desc = "Moderada";
+        needleOscVal.textContent = `${pct}% (${desc})`;
+      });
+
+      toggleStudyMode.addEventListener("change", (e) => {
+        state.studyMode = e.target.checked;
+        updateCallouts(state.currentCase.sbp, state.currentCase.dbp, state.studyMode || state.solutionRevealed);
+      });
+
+      btnTestAudio.addEventListener("click", () => {
+        ensureAudio();
+        playKorotkoffSound(1);
+        setTimeout(() => playKorotkoffSound(3), 420);
+      });
+
+      btnReveal.addEventListener("click", () => {
+        state.solutionRevealed = true;
+        updateCallouts(state.currentCase.sbp, state.currentCase.dbp, true);
+        feedbackBox.className = "feedback-box show almost";
+        feedbackBox.innerHTML = `
+          <strong>Solución del ejercicio:</strong>
+          PAS (Sistólica): <strong>${state.currentCase.sbp} mmHg</strong> &nbsp;|&nbsp;
+          PAD (Diastólica): <strong>${state.currentCase.dbp} mmHg</strong><br>
+          Clasificación clínica: <strong>${state.currentCase.category}</strong>.
+          Se han marcado los puntos exactos en verde sobre el manómetro.
+        `;
+      });
+
+      evalForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const userSbp = parseInt(inputSbp.value, 10);
+        const userDbp = parseInt(inputDbp.value, 10);
+        const userCat = inputCategory.value;
+
+        if (isNaN(userSbp) || isNaN(userDbp)) return;
+
+        const errSbp = Math.abs(userSbp - state.currentCase.sbp);
+        const errDbp = Math.abs(userDbp - state.currentCase.dbp);
+        const maxErr = Math.max(errSbp, errDbp);
+
+        state.attempts += 1;
+        state.solutionRevealed = true;
+        updateCallouts(state.currentCase.sbp, state.currentCase.dbp, true);
+
+        let cls = "bad";
+        let verdict = "Lectura fuera de rango — Se recomienda repetir el ejercicio.";
+        if (maxErr <= 2) {
+          cls = "ok";
+          verdict = "¡Excelente precisión clínica!";
+          state.correct += 1;
+        } else if (maxErr <= 4) {
+          cls = "almost";
+          verdict = "Aceptable (margen ±4 mmHg), afina un poco más el oído.";
+          state.correct += 1;
+        }
+
+        let catNote = "";
+        if (userCat) {
+          const okCat = userCat === state.currentCase.category;
+          catNote = okCat
+            ? `<br>Clasificación: <strong>Correcta (${userCat})</strong>.`
+            : `<br>Clasificación: Ingresaste <em>${userCat}</em>, corresponde a <strong>${state.currentCase.category}</strong>.`;
+        }
+
+        feedbackBox.className = `feedback-box show ${cls}`;
+        feedbackBox.innerHTML = `
+          <strong>${verdict}</strong><br>
+          Tu lectura: <strong>${userSbp}/${userDbp} mmHg</strong> &nbsp;|&nbsp;
+          Valor real: <strong>${state.currentCase.sbp}/${state.currentCase.dbp} mmHg</strong>
+          (Error: ${errSbp} / ${errDbp} mmHg)${catNote}
+        `;
+
+        scoreBadge.textContent = `Aciertos: ${state.correct} / ${state.attempts}`;
+
+        historySection.style.display = "block";
+        const item = document.createElement("div");
+        item.className = "history-item";
+        item.innerHTML = `
+          <span><strong>${state.currentCase.name}</strong> — Ingresado: ${userSbp}/${userDbp}</span>
+          <span>Real: <strong>${state.currentCase.sbp}/${state.currentCase.dbp}</strong> ${maxErr <= 4 ? "✅" : "❌"}</span>
+        `;
+        historyList.prepend(item);
+      });
+    })();
+  </script>
+</body>
+</html>
